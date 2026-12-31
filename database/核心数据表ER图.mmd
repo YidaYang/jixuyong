@@ -1,0 +1,130 @@
+erDiagram
+    direction LR
+    users["用户 users"] {
+        BIGINT id PK
+        VARCHAR(30) username UK
+        VARCHAR(40) name
+        VARCHAR(20) role
+        TINYINT enabled
+        TINYINT approved
+    }
+    institution_profiles["机构资质 institution_profiles"] {
+        BIGINT user_id PK,FK
+        LONGTEXT categories
+        TEXT qualification
+        TINYINT active
+    }
+    collection_points["回收点 collection_points"] {
+        BIGINT id PK
+        VARCHAR(80) name
+        VARCHAR(40) campus
+        VARCHAR(200) location
+        LONGTEXT staff_ids
+        TINYINT enabled
+    }
+    donations["旧物提交单 donations"] {
+        BIGINT id PK
+        BIGINT user_id FK
+        BIGINT collector_id FK
+        BIGINT point_id FK
+        VARCHAR(40) category
+        INT actual_quantity
+        DECIMAL(12_3) weight
+        VARCHAR(32) status
+        INT reward_points
+    }
+    batches["处理批次 batches"] {
+        BIGINT id PK
+        BIGINT institution_id FK
+        VARCHAR(30) route
+        INT quantity
+        DECIMAL(12_3) weight
+        VARCHAR(32) status
+    }
+    batch_items["批次来源明细 batch_items"] {
+        BIGINT id PK
+        BIGINT batch_id FK
+        BIGINT donation_id FK
+        TINYINT active
+        BIGINT active_source
+    }
+    process_results["处理结果修订 process_results"] {
+        BIGINT id PK
+        BIGINT batch_id FK
+        BIGINT institution_id
+        INT revision
+        VARCHAR(20) progress
+        INT inventory_quantity
+        VARCHAR(20) status
+    }
+    listings["公益物品 listings"] {
+        BIGINT id PK
+        BIGINT publisher_id FK
+        BIGINT batch_id FK
+        BIGINT result_id FK
+        INT total
+        INT available
+        INT reserved
+        INT points
+        VARCHAR(20) status
+    }
+    reservations["领取预约 reservations"] {
+        BIGINT id PK
+        BIGINT user_id FK
+        BIGINT listing_id FK
+        INT quantity
+        INT cost
+        VARCHAR(32) code UK
+        VARCHAR(20) status
+        BIGINT active_user
+    }
+    ledger["积分流水 ledger"] {
+        BIGINT id PK
+        BIGINT user_id FK
+        INT delta
+        VARCHAR(100) source UK
+        VARCHAR(24) created_at
+    }
+    point_rules["积分规则 point_rules"] {
+        BIGINT id PK
+        INT version
+        VARCHAR(40) category
+        VARCHAR(12) basis
+        DECIMAL(12_3) rate
+        BIGINT actor_id
+    }
+    activity_records["公益活动记录 activity_records"] {
+        BIGINT id PK
+        BIGINT user_id
+        VARCHAR(60) activity_code
+        INT points
+        BIGINT verifier_id
+    }
+    complaints["投诉工单 complaints"] {
+        BIGINT id PK
+        BIGINT user_id FK
+        VARCHAR(20) target_type
+        BIGINT target_id
+        BIGINT handler_id
+        VARCHAR(30) status
+    }
+    users ||--o| institution_profiles : "账号扩展 user_id"
+    users ||--o{ donations : "提交 user_id"
+    users |o--o{ donations : "承接回收 collector_id"
+    collection_points |o--o{ donations : "定点投放 point_id"
+    users |o--o{ batches : "机构认领 institution_id"
+    batches ||--o{ batch_items : "包含来源 batch_id"
+    donations ||--o{ batch_items : "历史归属 donation_id"
+    batches ||--o{ process_results : "结果修订 batch_id"
+    users ||..o{ process_results : "机构提交 institution_id"
+    process_results |o--o{ listings : "来源结果 result_id"
+    batches |o--o{ listings : "来源批次 batch_id"
+    users ||--o{ listings : "机构发布 publisher_id"
+    users ||--o{ reservations : "预约领取 user_id"
+    listings ||--o{ reservations : "被预约 listing_id"
+    users ||--o{ ledger : "积分记账 user_id"
+    users ||..o{ point_rules : "维护规则 actor_id"
+    users ||..o{ activity_records : "参与活动 user_id"
+    users ||..o{ activity_records : "核验活动 verifier_id"
+    users ||--o{ complaints : "发起投诉 user_id"
+    users |o..o{ complaints : "处理投诉 handler_id"

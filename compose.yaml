@@ -1,0 +1,61 @@
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: jixuyong
+      MYSQL_USER: jixuyong
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?set MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?set MYSQL_ROOT_PASSWORD}
+    command: ["--max-allowed-packet=96M"]
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "MYSQL_PWD=$$MYSQL_PASSWORD mysql -u $$MYSQL_USER -e 'SELECT 1' jixuyong",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+  app:
+    build: .
+    environment:
+      DATABASE_URL: mysql://jixuyong:${MYSQL_PASSWORD:?set MYSQL_PASSWORD}@mysql:3306/jixuyong
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?set ADMIN_PASSWORD}
+      COOKIE_SECURE: "1"
+      DEMO_MODE: "0"
+      UPLOADS_DIR: /app/data/uploads
+      BACKUP_DIR: /app/data/backups
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      INTEGRATION_KEY: ${INTEGRATION_KEY:-}
+      TRUST_PROXY: "1"
+      MAP_TILE_URL: ${MAP_TILE_URL:-}
+      MAP_TILE_SUBDOMAINS: ${MAP_TILE_SUBDOMAINS:-}
+      MAP_TILE_COORDS: ${MAP_TILE_COORDS:-}
+      MAP_TILE_ATTRIBUTION: ${MAP_TILE_ATTRIBUTION:-}
+      GEOCODER_URL: ${GEOCODER_URL:-}
+      REGISTER_EMAIL_DOMAINS: ${REGISTER_EMAIL_DOMAINS:-tongji.edu.cn}
+      SMTP_URL: ${SMTP_URL:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      - app-data:/app/data
+    restart: unless-stopped
+  gateway:
+    image: caddy:2
+    environment:
+      DOMAIN: ${DOMAIN:?set DOMAIN to a real domain}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on: [app]
+    restart: unless-stopped
+volumes:
+  mysql-data:
+  app-data:
+  caddy-data:

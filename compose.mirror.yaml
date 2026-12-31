@@ -1,0 +1,8 @@
+services:
+  mysql:
+    image: m.daocloud.io/docker.io/library/mysql:8.4
+  app:
+    build:
+      dockerfile: Dockerfile.mirror
+  gateway:
+    image: m.daocloud.io/docker.io/library/caddy:2

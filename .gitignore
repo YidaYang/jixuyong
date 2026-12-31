@@ -1,0 +1,15 @@
+node_modules/
+data/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+.local/
+
+docs/load-test.json
+*.pem
+*.key
+*.sql.gz
